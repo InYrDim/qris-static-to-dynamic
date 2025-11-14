@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html class="light" lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Static to Dynamic QRIS Converter</title>
+    <!-- 1. Tailwind & Config (Dari UI Anda) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2b6cee",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    
+    <!-- 2. (TAMBAHAN) Library Eksternal Kita -->
+    <!-- jsQR (Reader) -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- Cropper.js (Crop) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
+    <!-- Qrious (Generator) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Style tambahan untuk Cropper & Tab */
+        .crop-container {
+            max-width: 100%;
+            height: 50vh;
+            background-color: #f7f7f7;
+        }
+        #crop-image {
+            display: block;
+            max-width: 100%;
+        }
+        /* Style untuk Tab Aktif */
+        .tab-active {
+            border-bottom-width: 3px;
+            border-color: #2b6cee; /* primary color */
+            color: #2b6cee; /* primary color */
+        }
+        .tab-inactive {
+            border-bottom-width: 3px;
+            border-color: transparent;
+            color: #5E6C84; /* text-gray-500 */
+        }
+        .dark .tab-inactive {
+             color: #9CA3AF; /* text-gray-400 */
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-[#172B4D] dark:text-gray-200">
+    <div class="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+        <header class="sticky top-0 z-10 w-full bg-white/80 dark:bg-background-dark/80 backdrop-blur-sm shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-4 text-[#172B4D] dark:text-white">
+                        <div class="w-6 h-6 text-primary">
+                            <svg fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                <path clip-rule="evenodd" d="M3 3a1 1 0 000 2v8a1 1 0 001 1h8a1 1 0 100-2H5V5h8a1 1 0 100-2H4a1 1 0 00-1 1zm12 1a1 1 0 011 1v2a1 1 0 11-2 0V6h-2a1 1 0 110-2h2zm-2 4a1 1 0 011 1v2a1 1 0 11-2 0v-2a1 1 0 011-1zm2 2a1 1 0 10-2 0v2a1 1 0 102 0v-2zM9 4a1 1 0 100 2h2a1 1 0 100-2H9zm-4 4a1 1 0 100 2h2a1 1 0 100-2H5zm2 2a1 1 0 011 1v2a1 1 0 11-2 0v-2a1 1 0 011-1zm2 2a1 1 0 10-2 0v2a1 1 0 102 0v-2z" fill-rule="evenodd"></path>
+                            </svg>
+                        </div>
+                        <h2 class="text-lg font-bold">QRIS Converter</h2>
+                    </div>
+                    <button class="flex items-center justify-center rounded-full h-10 w-10 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                        <span class="material-symbols-outlined">person</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <main class="flex-grow">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="mb-8">
+                    <p class="text-[#172B4D] dark:text-white text-4xl font-black leading-tight tracking-[-0.033em]">Static to Dynamic QRIS Converter</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                    <!-- Input Card -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg w-full flex flex-col">
+                        <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <h3 class="text-[#172B4D] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">Input QRIS Statis</h3>
+                        </div>
+                        <div class="flex-grow p-6">
+                            <!-- (MODIFIKASI) Logika Tab ditambahkan -->
+                            <div class="pb-3">
+                                <div class="flex border-b border-gray-200 dark:border-gray-700 gap-8">
+                                    <button id="tab-upload" class="flex flex-col items-center justify-center tab-active pb-3" href="#">
+                                        <p class="text-sm font-bold leading-normal tracking-[0.015em]">Upload Gambar</p>
+                                    </button>
+                                    <button id="tab-string" class="flex flex-col items-center justify-center tab-inactive pb-3" href="#">
+                                        <p class="text-sm font-bold leading-normal tracking-[0.015em]">Input String</p>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Konten Tab 1: Upload -->
+                            <div id="content-upload" class="flex flex-col py-4">
+                                <label id="drop-zone" class="flex flex-col items-center gap-6 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 px-6 py-14 cursor-pointer transition hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    <div class="flex flex-col items-center gap-2 text-center">
+                                        <p class="text-[#172B4D] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">Drag & drop gambar QRIS Statis Anda</p>
+                                        <p class="text-[#5E6C84] dark:text-gray-400 text-sm font-normal leading-normal">atau klik untuk mencari file</p>
+                                    </div>
+                                    <span class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-gray-100 dark:bg-gray-700 text-[#172B4D] dark:text-white text-sm font-bold leading-normal tracking-[0.015em]">
+                                        <span class="truncate">Browse File</span>
+                                    </span>
+                                    <input type="file" id="qr-image-input" class="sr-only" accept="image/*">
+                                </label>
+                                <span id="upload-status" class="text-sm mt-2 text-center"></span>
+                            </div>
+
+                            <!-- Konten Tab 2: String Input (Awalnya tersembunyi) -->
+                            <div id="content-string" class="hidden flex-col py-4">
+                                <label class="block text-sm font-medium text-[#5E6C84] dark:text-gray-400 mb-2" for="qris-statis">String QRIS Statis</label>
+                                <textarea id="qris-statis" rows="4" class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2 text-[#172B4D] dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-primary focus:ring-primary" placeholder="000201010211..."></textarea>
+                            </div>
+                            
+                            <!-- Form sisanya -->
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-[#5E6C84] dark:text-gray-400 mb-2" for="nominal">Nominal</Dlabel>
+                                    <div class="relative">
+                                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#5E6C84] dark:text-gray-400">Rp</span>
+                                        <input class="w-full h-12 rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 pl-9 pr-4 text-[#172B4D] dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-primary focus:ring-primary" id="nominal" name="nominal" placeholder="Contoh: 50000" type="number"/>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-[#5E6C84] dark:text-gray-400 mb-2" for="tipe-biaya">Tipe Biaya</label>
+                                        <select class="w-full h-12 rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 text-[#172B4D] dark:text-white focus:border-primary focus:ring-primary" id="tipe-biaya" name="tipe-biaya">
+                                            <option value="none">Tanpa Biaya</option>
+                                            <option value="p">Persentase (%)</option>
+                                            <option value="r">Tetap (Rupiah)</option>
+                                        </select>
+                                    </div>
+                                    <div id="fee-value-group" class="hidden">
+                                        <label class="block text-sm font-medium text-[#5E6C84] dark:text-gray-400 mb-2" id="fee-value-label" for="fee-value">Nilai Biaya</label>
+                                        <input type="number" step="0.01" id="fee-value" name="fee-value" class="w-full h-12 rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 text-[#172B4D] dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-primary focus:ring-primary" placeholder="Contoh: 2.5">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6 border-t border-gray-200 dark:border-gray-700">
+                            <button id="generate-btn" class="w-full flex items-center justify-center rounded-lg h-12 px-6 bg-primary text-white text-base font-bold transition-colors hover:bg-primary/90">
+                                Buat QRIS Dinamis
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Result Card -->
+                    <div id="output-section" class="bg-white dark:bg-gray-800 rounded-xl shadow-lg w-full flex flex-col hidden">
+                        <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <h3 class="text-[#172B4D] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">Hasil</h3>
+                        </div>
+                        <div class="flex-grow p-6 flex flex-col items-center justify-center space-y-6">
+                            <div id="status-message" role="alert" class="text-center font-medium"></div>
+                            
+                            <div class="w-64 h-64 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center p-4">
+                                <canvas id="qr-canvas"></canvas>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-[#5E6C84] dark:text-gray-400 mb-2" for="dynamic-string">Dynamic QRIS String</label>
+                                <div class="relative">
+                                    <textarea id="dynamic-string" name="dynamic-string" readonly rows="3" class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 pl-4 pr-12 text-gray-500 dark:text-gray-400 focus:ring-0 focus:border-gray-300"></textarea>
+                                    <button id="copy-btn" title="Salin String" class="absolute top-2 right-0 flex items-center pr-3 text-[#5E6C84] dark:text-gray-400 hover:text-primary dark:hover:text-primary">
+                                        <span class="material-symbols-outlined">content_copy</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- (BARU) Tombol Download -->
+                            <button id="download-btn" class="w-full max-w-xs flex items-center justify-center gap-2 rounded-lg h-10 px-4 bg-gray-100 dark:bg-gray-700 text-[#172B4D] dark:text-white text-sm font-bold leading-normal tracking-[0.015em] transition-colors hover:bg-gray-200 dark:hover:bg-gray-600">
+                                <span class="material-symbols-outlined">download</span>
+                                Download QR Code
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- (BARU) History Card (Dinamis) -->
+                <div class="col-span-1 lg:col-span-2 mt-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg w-full flex flex-col">
+                        <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                            <h3 class="text-[#172B4D] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">History</h3>
+                            <button id="clear-history-btn" class="flex items-center gap-1 text-sm text-red-600 dark:text-red-500 hover:text-red-800 dark:hover:text-red-400 transition-colors">
+                                <span class="material-symbols-outlined text-base">delete_sweep</span>
+                                Bersihkan History
+                            </button>
+                        </div>
+                        <div class="p-2 sm:p-6">
+                            <!-- (BARU) Kontainer List History (Dinamis) -->
+                            <div id="history-list" class="space-y-4">
+                                <!-- Item history akan di-render di sini oleh main.js -->
+                            </div>
+                            <!-- (BARU) Placeholder History Kosong -->
+                            <div id="history-placeholder" class="hidden text-center text-gray-500 py-10">
+                                <span class="material-symbols-outlined text-4xl">history</span>
+                                <p class="mt-2">Belum ada history.</p>
+                                <p class="text-sm">QRIS dinamis yang Anda buat akan muncul di sini.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Krop -->
+    <div id="crop-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg p-6">
+            <h3 class="text-lg font-medium leading-6 text-[#172B4D] dark:text-white mb-4">
+                Potong Gambar untuk Pindai
+            </h3>
+            <div class="crop-container">
+                <img id="crop-image" src="">
+            </div>
+            <div class="mt-4 flex justify-end gap-3">
+                <button type="button" id="crop-cancel-btn" class="inline-flex justify-center rounded-md border border-gray-300 bg-white dark:bg-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600">
+                    Batal
+                </button>
+                <button type="button" id="crop-done-btn" class="inline-flex justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary/90">
+                    Pindai & Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Memuat Skrip Logika -->
+    <script src="qrisConverter.js"></script>
+    <script src="qrScanner.js"></script>
+    <script src="main.js"></script>
+
+</body>
+</html>
